@@ -1,0 +1,150 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-inter: 'Inter', system-ui, sans-serif;
+    --font-fraunces: 'Fraunces', Georgia, serif;
+    --font-ibm-plex-mono: 'IBM Plex Mono', monospace;
+  }
+
+  * {
+    border-color: #A9A398;
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-paper text-ink font-sans antialiased selection:bg-verdigris selection:text-paper;
+  }
+
+  /* Custom subtle cartographic scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background-color: #E8E6DE;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: #A9A398;
+    border-radius: 2px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #4C7A73;
+  }
+
+  /* Universal high-contrast keyboard focus state */
+  :focus-visible {
+    outline: 2px solid #2C4C47;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Archival Index Catalog Card */
+  .catalog-card {
+    @apply bg-paper-surface border border-rule text-ink rounded-md shadow-card transition-colors duration-150;
+  }
+
+  .catalog-card-hover {
+    @apply catalog-card hover:border-ink hover:bg-paper-hover;
+  }
+
+  /* Cartographic Form Field */
+  .input-field {
+    @apply w-full px-3.5 py-2.5 bg-paper-surface border border-rule rounded-md
+           text-ink placeholder-ink-muted/70 font-sans text-sm
+           focus:outline-none focus:border-verdigris focus:ring-1 focus:ring-verdigris
+           transition-colors duration-150;
+  }
+
+  /* Primary Button (Verdigris / Aged Copper) */
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-4 py-2.5
+           bg-verdigris text-paper font-sans text-sm font-medium rounded-md
+           hover:bg-verdigris-hover active:bg-[#2d4b46]
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-verdigris focus-visible:ring-offset-2 focus-visible:ring-offset-paper
+           disabled:opacity-50 disabled:cursor-not-allowed
+           transition-colors duration-150;
+  }
+
+  /* Secondary Button (Paper Surface) */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-4 py-2.5
+           bg-paper-surface border border-rule text-ink font-sans text-sm font-medium rounded-md
+           hover:bg-paper-hover hover:border-ink
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-verdigris focus-visible:ring-offset-2 focus-visible:ring-offset-paper
+           disabled:opacity-50 disabled:cursor-not-allowed
+           transition-colors duration-150;
+  }
+
+  /* Ghost Button */
+  .btn-ghost {
+    @apply inline-flex items-center justify-center px-4 py-2.5
+           text-ink font-sans text-sm font-medium rounded-md
+           hover:bg-paper-hover/70 hover:text-ink
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-verdigris
+           transition-colors duration-150;
+  }
+
+  /* Rust Ochre Warning / Action Button */
+  .btn-rust {
+    @apply inline-flex items-center justify-center px-4 py-2.5
+           bg-rust text-paper font-sans text-sm font-medium rounded-md
+           hover:bg-rust-hover active:bg-[#7e4310]
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-rust focus-visible:ring-offset-2 focus-visible:ring-offset-paper
+           transition-colors duration-150;
+  }
+
+  /* Monospaced Surveying Badge Tags */
+  .badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-mono font-medium tracking-wide uppercase;
+  }
+
+  .badge-verdigris {
+    @apply badge bg-verdigris/15 text-[#2C4C47] border border-verdigris/30;
+  }
+
+  .badge-rust {
+    @apply badge bg-rust/15 text-rust border border-rust/30;
+  }
+
+  .badge-rule {
+    @apply badge bg-paper-surface text-ink-muted border border-rule;
+  }
+
+  /* Archival Section Header */
+  .section-title {
+    @apply font-serif text-xl font-medium tracking-tight text-ink;
+  }
+}
+
+@layer utilities {
+  /* Cartographic grid ticks background */
+  .bg-chart-grid {
+    background-color: #E8E6DE;
+    background-image: 
+      radial-gradient(#A9A398 0.75px, transparent 0.75px),
+      linear-gradient(to right, rgba(169, 163, 152, 0.12) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(169, 163, 152, 0.12) 1px, transparent 1px);
+    background-size: 32px 32px, 64px 64px, 64px 64px;
+    background-position: 0 0, 0 0, 0 0;
+  }
+
+  /* Reduced motion override */
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

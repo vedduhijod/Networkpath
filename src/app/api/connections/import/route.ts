@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { parseLinkedInCSV } from "@/lib/csv/parser";
-import { invalidateGraphCache } from "@/lib/redis";
+import { invalidateGraphCache, invalidateAnalyticsCache } from "@/lib/redis";
+import { enqueueEmbeddingJob } from "@/lib/queue";
 
 export async function POST(request: NextRequest) {
   const startTime = performance.now();
@@ -62,33 +63,63 @@ export async function POST(request: NextRequest) {
     let updated = 0;
     let skipped = 0;
 
-    for (const conn of connections) {
+    const BATCH_SIZE = 500;
+    for (let i = 0; i < connections.length; i += BATCH_SIZE) {
+      const chunk = connections.slice(i, i + BATCH_SIZE);
+      const chunkUrls = chunk.map((c) => c.linkedinUrl);
+
       try {
-        const existing = await prisma.connection.findUnique({
+        const existingList = await prisma.connection.findMany({
           where: {
-            ownerUserId_linkedinUrl: {
-              ownerUserId: userId,
-              linkedinUrl: conn.linkedinUrl,
-            },
+            ownerUserId: userId,
+            linkedinUrl: { in: chunkUrls },
+          },
+          select: {
+            id: true,
+            linkedinUrl: true,
+            lastInteractionAt: true,
           },
         });
 
-        if (existing) {
-          await prisma.connection.update({
-            where: { id: existing.id },
-            data: {
-              firstName: conn.firstName,
-              lastName: conn.lastName,
-              email: conn.email,
-              company: conn.company,
-              position: conn.position,
-              connectedOn: conn.connectedOn,
-            },
-          });
-          updated++;
-        } else {
-          await prisma.connection.create({
-            data: {
+        const existingMap = new Map(
+          existingList.map((item) => [item.linkedinUrl, item])
+        );
+
+        const toCreate: Array<{
+          ownerUserId: string;
+          firstName: string;
+          lastName: string;
+          linkedinUrl: string;
+          email: string | null;
+          company: string | null;
+          position: string | null;
+          connectedOn: Date | null;
+          lastInteractionAt: Date | null;
+        }> = [];
+
+        const toUpdateTx: Array<ReturnType<typeof prisma.connection.update>> = [];
+
+        for (const conn of chunk) {
+          const existing = existingMap.get(conn.linkedinUrl);
+          if (existing) {
+            toUpdateTx.push(
+              prisma.connection.update({
+                where: { id: existing.id },
+                data: {
+                  firstName: conn.firstName,
+                  lastName: conn.lastName,
+                  email: conn.email,
+                  company: conn.company,
+                  position: conn.position,
+                  connectedOn: conn.connectedOn,
+                  ...(existing.lastInteractionAt === null && conn.connectedOn
+                    ? { lastInteractionAt: conn.connectedOn }
+                    : {}),
+                },
+              })
+            );
+          } else {
+            toCreate.push({
               ownerUserId: userId,
               firstName: conn.firstName,
               lastName: conn.lastName,
@@ -97,15 +128,29 @@ export async function POST(request: NextRequest) {
               company: conn.company,
               position: conn.position,
               connectedOn: conn.connectedOn,
-            },
+              lastInteractionAt: conn.connectedOn || null,
+            });
+          }
+        }
+
+        if (toCreate.length > 0) {
+          const res = await prisma.connection.createMany({
+            data: toCreate,
+            skipDuplicates: true,
           });
-          imported++;
+          imported += res.count;
+        }
+
+        if (toUpdateTx.length > 0) {
+          await prisma.$transaction(toUpdateTx);
+          updated += toUpdateTx.length;
         }
       } catch (err) {
-        console.error(`Error upserting connection ${conn.linkedinUrl}:`, err);
-        skipped++;
+        console.error("Batch processing error:", err);
+        skipped += chunk.length;
       }
     }
+
     const upsertEnd = performance.now();
     const upsertDurationMs = parseFloat((upsertEnd - upsertStart).toFixed(2));
 
@@ -131,8 +176,16 @@ export async function POST(request: NextRequest) {
     console.log(`Total Processing Time:  ${totalProcessingTimeMs} ms`);
     console.log("=".repeat(60) + "\n");
 
-    // Invalidate cached graph data for user
-    await invalidateGraphCache(userId);
+    // Invalidate cached graph and analytics data for user
+    await Promise.all([
+      invalidateGraphCache(userId),
+      invalidateAnalyticsCache(userId),
+    ]);
+
+    // Asynchronously enqueue BullMQ job for vector embedding generation
+    enqueueEmbeddingJob({ ownerUserId: userId, syncAll: true }).catch((err) => {
+      console.warn("[IMPORT WARN] Failed to enqueue embedding sync job:", err);
+    });
 
     return NextResponse.json({
       message: "Import completed",

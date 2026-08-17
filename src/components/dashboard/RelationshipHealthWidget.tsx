@@ -145,7 +145,7 @@ export function RelationshipHealthWidget() {
 
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-[11px] font-mono text-rust font-medium">
-                    {conn.daysSinceInteraction}d inactive
+                    {(conn as any).stalenessText || (conn.daysSinceInteraction !== null ? `${conn.daysSinceInteraction}d inactive` : "No date")}
                   </span>
 
                   <button

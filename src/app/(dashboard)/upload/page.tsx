@@ -83,6 +83,10 @@ export default function UploadPage() {
 
       setProgress(100);
       setSummary(data.summary);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("networkpath_last_upload_timestamp", new Date().toISOString());
+        sessionStorage.removeItem("networkpath_reupload_banner_dismissed");
+      }
       if (data.errors?.length) {
         setParseErrors(data.errors);
       }

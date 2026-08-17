@@ -41,14 +41,24 @@ export async function GET(request: NextRequest) {
     });
 
     const formatted = staleConnections.map((conn) => {
-      const lastDate = conn.lastInteractionAt || conn.connectedOn || conn.createdAt;
-      const diffMs = Date.now() - new Date(lastDate).getTime();
-      const daysSinceInteraction = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-      return {
-        ...conn,
-        daysSinceInteraction,
-      };
+      const knownDate = conn.lastInteractionAt || conn.connectedOn;
+      if (knownDate) {
+        const diffMs = Date.now() - new Date(knownDate).getTime();
+        const daysSinceInteraction = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+        return {
+          ...conn,
+          hasKnownDate: true,
+          daysSinceInteraction,
+          stalenessText: `${daysSinceInteraction}d inactive`,
+        };
+      } else {
+        return {
+          ...conn,
+          hasKnownDate: false,
+          daysSinceInteraction: null,
+          stalenessText: "No interaction date recorded",
+        };
+      }
     });
 
     return NextResponse.json({

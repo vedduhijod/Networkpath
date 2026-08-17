@@ -1,0 +1,151 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pgvector(map: "vector")]
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum EmailTokenType {
+  VERIFICATION
+  RESET
+}
+
+enum RelationshipType {
+  COLLEAGUE
+  CONFERENCE
+  MUTUAL_FRIEND
+  ALUMNI
+  OTHER
+}
+
+enum IntroRequestStatus {
+  DRAFTED
+  SENT
+  COMPLETED
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  passwordHash  String
+  emailVerified Boolean  @default(false)
+  role          Role     @default(USER)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  refreshTokens RefreshToken[]
+  emailTokens   EmailToken[]
+  connections   Connection[]
+  introRequests IntroRequest[]
+  embeddings    ConnectionEmbedding[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+model EmailToken {
+  id        String         @id @default(cuid())
+  userId    String
+  tokenHash String
+  type      EmailTokenType
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime       @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tokenHash])
+  @@index([userId])
+  @@map("email_tokens")
+}
+
+model Connection {
+  id               String           @id @default(cuid())
+  ownerUserId      String
+  firstName        String
+  lastName         String
+  linkedinUrl      String
+  email            String?
+  company          String?
+  position         String?
+  connectedOn      DateTime?
+  relationshipType RelationshipType @default(OTHER)
+  notes            String?          @db.Text
+  lastInteractionAt DateTime?
+  aiReconnectTip   String?          @db.Text
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  owner            User             @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  bridgeRequests   IntroRequest[]   @relation("BridgeConnection")
+  targetRequests   IntroRequest[]   @relation("TargetConnection")
+  embedding        ConnectionEmbedding?
+
+  @@unique([ownerUserId, linkedinUrl])
+  @@index([ownerUserId])
+  @@index([company])
+  @@map("connections")
+}
+
+model ConnectionEmbedding {
+  id           String                       @id @default(cuid())
+  connectionId String                       @unique
+  ownerUserId  String
+  content      String                       @db.Text
+  embedding    Unsupported("vector(768)")?
+  createdAt    DateTime                     @default(now())
+  updatedAt    DateTime                     @updatedAt
+
+  connection   Connection                   @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  owner        User                         @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId])
+  @@map("connection_embeddings")
+}
+
+model IntroRequest {
+  id                 String             @id @default(cuid())
+  requesterId        String
+  bridgeConnectionId String
+  targetConnectionId String?
+  targetName         String
+  targetCompany      String
+  targetPosition     String?
+  notes              String?            @db.Text
+  draftMessage       String?            @db.Text
+  status             IntroRequestStatus @default(DRAFTED)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  requester          User               @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  bridgeConnection   Connection         @relation("BridgeConnection", fields: [bridgeConnectionId], references: [id], onDelete: Cascade)
+  targetConnection   Connection?        @relation("TargetConnection", fields: [targetConnectionId], references: [id], onDelete: SetNull)
+
+  @@index([requesterId])
+  @@map("intro_requests")
+}
+

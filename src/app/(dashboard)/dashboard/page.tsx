@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth/client";
 import { useEffect, useState } from "react";
 import { RelationshipHealthWidget } from "@/components/dashboard/RelationshipHealthWidget";
+import { ReuploadReminderBanner } from "@/components/dashboard/ReuploadReminderBanner";
 import { useRouter } from "next/navigation";
 
 interface Stats {
@@ -133,6 +134,9 @@ export default function DashboardPage() {
           Catalog metrics, organization lookups, and relationship health records.
         </p>
       </div>
+
+      {/* Weekly Re-upload Reminder Banner */}
+      <ReuploadReminderBanner totalConnections={stats?.totalConnections} />
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

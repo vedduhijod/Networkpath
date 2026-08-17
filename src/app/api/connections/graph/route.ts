@@ -91,25 +91,22 @@ export async function GET(request: NextRequest) {
 
     const total = connections.length;
     if (total > 0) {
-      const ringConfig = [
-        { max: 12, radius: 260 },
-        { max: 24, radius: 480 },
-        { max: 36, radius: 700 },
-        { max: 48, radius: 920 },
-      ];
-
       let connectionIndex = 0;
-      for (const ring of ringConfig) {
-        if (connectionIndex >= total) break;
-        const countInRing = Math.min(ring.max, total - connectionIndex);
+      let ringNumber = 1;
+
+      while (connectionIndex < total) {
+        // Ring k has max capacity 12 * k nodes and radius 260 * k
+        const ringCapacity = 12 * ringNumber;
+        const radius = 260 * ringNumber;
+        const countInRing = Math.min(ringCapacity, total - connectionIndex);
         const angleStep = (2 * Math.PI) / countInRing;
-        const angleOffset = connectionIndex % 2 === 0 ? 0 : Math.PI / countInRing;
+        const angleOffset = ringNumber % 2 === 0 ? Math.PI / countInRing : 0;
 
         for (let i = 0; i < countInRing; i++) {
           const conn = connections[connectionIndex];
           const angle = i * angleStep + angleOffset;
-          const x = Math.round(ring.radius * Math.cos(angle));
-          const y = Math.round(ring.radius * Math.sin(angle));
+          const x = Math.round(radius * Math.cos(angle));
+          const y = Math.round(radius * Math.sin(angle));
 
           nodes.push({
             id: conn.id,
@@ -138,42 +135,8 @@ export async function GET(request: NextRequest) {
 
           connectionIndex++;
         }
-      }
 
-      while (connectionIndex < total) {
-        const conn = connections[connectionIndex];
-        const ringNumber = Math.floor(connectionIndex / 40) + 4;
-        const radius = 220 * ringNumber;
-        const angle = (connectionIndex * 0.35) % (2 * Math.PI);
-        const x = Math.round(radius * Math.cos(angle));
-        const y = Math.round(radius * Math.sin(angle));
-
-        nodes.push({
-          id: conn.id,
-          type: "connectionNode",
-          position: { x, y },
-          data: {
-            label: `${conn.firstName} ${conn.lastName}`,
-            firstName: conn.firstName,
-            lastName: conn.lastName,
-            company: conn.company,
-            position: conn.position,
-            relationshipType: conn.relationshipType,
-            connectedOn: conn.connectedOn ? conn.connectedOn.toISOString() : null,
-            notes: conn.notes,
-            lastInteractionAt: conn.lastInteractionAt ? conn.lastInteractionAt.toISOString() : null,
-            linkedinUrl: conn.linkedinUrl,
-          },
-        });
-
-        edges.push({
-          id: `e-you-${conn.id}`,
-          source: "you",
-          target: conn.id,
-          animated: false,
-        });
-
-        connectionIndex++;
+        ringNumber++;
       }
     }
 

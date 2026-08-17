@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+*.log
+dist
+test_data
+services
+*.pdf
+*.html

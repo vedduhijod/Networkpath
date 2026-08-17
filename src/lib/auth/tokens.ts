@@ -3,8 +3,8 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { EmailTokenType } from "@prisma/client";
 
-const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET!;
-const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET!;
+const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || "dev-access-secret-do-not-use-in-production-abc123xyz";
+const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || "dev-refresh-secret-do-not-use-in-production-def456uvw";
 
 const ACCESS_TOKEN_EXPIRY = "15m";
 const REFRESH_TOKEN_EXPIRY_DAYS = 30;

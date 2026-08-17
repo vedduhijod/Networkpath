@@ -62,12 +62,12 @@ export async function POST(request: NextRequest) {
     console.log(`[PERF LOG] POST /api/auth/login - 200 OK - ${durationMs}ms`);
 
     return response;
-  } catch (error) {
+  } catch (error: any) {
     console.error("Login error:", error);
     const durationMs = (performance.now() - startTime).toFixed(2);
     console.log(`[PERF LOG] POST /api/auth/login - 500 ERROR - ${durationMs}ms`);
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Internal server error", details: String(error?.stack || error?.message || error) },
       { status: 500 }
     );
   }

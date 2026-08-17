@@ -85,3 +85,18 @@ export async function invalidateGraphCache(userId: string): Promise<boolean> {
     return false;
   }
 }
+
+const ANALYTICS_CACHE_PREFIX = "analytics:";
+
+/**
+ * Invalidates the cached Analytics data for a given user ID.
+ */
+export async function invalidateAnalyticsCache(userId: string): Promise<boolean> {
+  try {
+    await redis.del(`${ANALYTICS_CACHE_PREFIX}${userId}`);
+    return true;
+  } catch (error) {
+    console.warn("[REDIS WARN] Failed to invalidate analytics cache:", error);
+    return false;
+  }
+}

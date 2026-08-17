@@ -27,10 +27,11 @@ async function runMeasurements() {
   let cookieHeader: string | null = null;
 
   try {
-    const res = await fetch(`${BASE_URL}/api/auth/login`, {
+    const res = await fetch(`${BASE_URL}/api/auth/login/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+      redirect: "follow",
     });
 
     const loginEnd = performance.now();
@@ -80,7 +81,7 @@ async function runMeasurements() {
   // 2. Measure GET /api/connections/graph
   try {
     const start = performance.now();
-    const res = await fetch(`${BASE_URL}/api/connections/graph`, { headers });
+    const res = await fetch(`${BASE_URL}/api/connections/graph/`, { headers, redirect: "follow" });
     const end = performance.now();
     const durationMs = parseFloat((end - start).toFixed(2));
 
@@ -109,7 +110,7 @@ async function runMeasurements() {
   // 3. Measure GET /api/connections (list)
   try {
     const start = performance.now();
-    const res = await fetch(`${BASE_URL}/api/connections?limit=100`, { headers });
+    const res = await fetch(`${BASE_URL}/api/connections/?limit=100`, { headers, redirect: "follow" });
     const end = performance.now();
     const durationMs = parseFloat((end - start).toFixed(2));
 
@@ -138,7 +139,7 @@ async function runMeasurements() {
   // 4. Measure GET /api/connections/stale
   try {
     const start = performance.now();
-    const res = await fetch(`${BASE_URL}/api/connections/stale?months=6`, { headers });
+    const res = await fetch(`${BASE_URL}/api/connections/stale/?months=6`, { headers, redirect: "follow" });
     const end = performance.now();
     const durationMs = parseFloat((end - start).toFixed(2));
 
